@@ -84,6 +84,10 @@ Opening `index.html` straight from disk won't work, because browsers don't let s
 | `clarinet.js` | Recorded clarinet notes, packed small |
 | `lame.min.js` | The MP3 encoder |
 
+## Versions
+
+This is version 1.0.0, the first public release. The version you are using is shown at the end of **How it works**. Changes are listed under [Releases](https://github.com/sfrey/uncommon-song-machine/releases).
+
 ## Problems and ideas
 
 Please [open an issue](https://github.com/sfrey/uncommon-song-machine/issues). If a song sounds wrong, include its code and roughly when in the song it happens.
