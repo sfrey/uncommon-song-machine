@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Uncommon song machine</title>
+<link rel="artifact-thumbnail" href="thumb.png">
+<meta name="claude:search" content="A generative music instrument that writes and plays complete songs in unusual time signatures, polyrhythms, tunings, sounds, and effects. Ask in plain words, or press New song for a random one, extend a song for as long as you like, then adjust, mix, play along, record, and save. A copy of your own, or the version on GitHub, also exports MP3, WAV, and MIDI. A black turning wheel of white dots on pink shows the rhythm of every layer. Also: microtonal synth, polyrhythm generator, algorithmic composer, odd meter song generator.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Complete songs in odd time signatures, polyrhythms, and unusual tunings, made up in your browser.">
+<meta property="og:title" content="Uncommon song machine"><meta property="og:description" content="Complete songs in odd time signatures, polyrhythms, and unusual tunings, made up in your browser."><meta property="og:type" content="website">
+<meta property="og:url" content="https://sfrey.github.io/uncommon-song-machine/"><meta property="og:image" content="https://sfrey.github.io/uncommon-song-machine/thumb.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23140a0f'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23ff9fbd'/%3E%3Ccircle cx='16' cy='5' r='2.5' fill='%23f2361b'/%3E%3Ccircle cx='26' cy='13' r='2.5' fill='%23fff'/%3E%3Ccircle cx='22' cy='25' r='2.5' fill='%23fff'/%3E%3Ccircle cx='8' cy='24' r='2.5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Familjen+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ff9fbd,#2a0f1c);--ink:light-dark(#17090f,#ffe3ec);--panel:light-dark(#fff,#3a1829);--soft:light-dark(#ffd9e5,#522339);--disc:#140a0f;--dot:#fff;--hot:#f2361b;--hotink:#fff;--line:light-dark(#17090f,#ffb6cc);--brand:light-dark(#8a0f3c,#ff9fbd)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+/* wording for one place only: web = outside Claude; own = on Claude with everything on; guest = on Claude as a visitor; notown = web or guest */
+html:not([data-at=web]) .web,html:not([data-at=own]) .own,html:not([data-at=guest]) .guest,html:not([data-at]) .notown,html[data-at=own] .notown,html[data-at=guest] .files{display:none!important}
+#panel a,#help a{color:inherit;font-weight:700}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Familjen Grotesk",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#app{height:100%;display:grid;grid-template:"stage" auto "panel" minmax(0,1fr) "bar" auto/minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#stage{grid-area:stage;display:grid;position:relative;grid-template:"brand brand" 23px "disc txt" auto "time time" auto/38vw minmax(0,1fr);gap:0 14px;padding:6px 16px 8px}
+/* title and description share the spare height, so the gaps above, between and below them match */
+#now{overflow-y:auto;flex:none}
+#txt{grid-area:txt;display:flex;flex-direction:column;justify-content:space-evenly;gap:var(--gap,6px);padding:var(--gap,6px) 0;min-height:0}
+#disc{grid-area:disc;width:100%;aspect-ratio:1;display:block;align-self:center}
+#brand{grid-area:brand;margin:0;font-size:12px;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;text-align:center;align-self:end;color:var(--brand)}
+#head{grid-area:head;display:flex;align-items:start;gap:4px}
+#songname{font:400 clamp(20px,5.6vw,30px)/1.18 "Dela Gothic One","Arial Black",sans-serif;margin:0;flex:1;position:relative;z-index:1;text-wrap:balance}
+#hb{display:flex;flex:none}#now{grid-area:now;font-size:15px;line-height:1.35}#now p,.ghost p{margin:0}#now b,.ghost b{font-weight:700}.ghost{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none}
+#why{color:var(--ink);font-weight:700}#why:not(:empty)::before{content:"";display:inline-block;width:9px;height:9px;border-radius:9px;background:var(--hot);margin-right:6px}
+#timewrap{grid-area:time;margin-top:4px}
+#time{position:relative;display:flex;gap:2px;height:44px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+#time i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px;background:var(--soft);overflow:hidden;white-space:nowrap;border-radius:3px;pointer-events:none}
+#time i.hook{background:var(--disc);color:#fff}
+#head2{position:absolute;top:-3px;bottom:-3px;width:4px;background:var(--hot);border-radius:2px;pointer-events:none;left:0}
+#clock{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-variant-numeric:tabular-nums;margin-top:6px}
+#c1,#c2{min-width:3em}#c2{text-align:right}#ext{display:flex;gap:8px}
+#ext button{position:relative;border:2px solid var(--ink);background:none;border-radius:20px;min-height:32px;line-height:1.2;padding:0 12px;font-size:14px;font-weight:700;white-space:nowrap}#ext button::after{content:"";position:absolute;inset:-8px -5px}
+#ext [aria-pressed=true]{background:var(--ink);color:var(--bg)}#ext button:disabled{opacity:.35}
+#tap{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--hot);color:#fff;border:0;padding:0 24px;height:56px;border-radius:28px;font-weight:700;font-size:17px;white-space:nowrap;z-index:8;box-shadow:0 0 0 3px #fff}
+#panel{grid-area:panel;background:var(--panel);border-radius:22px 22px 0 0;display:flex;flex-direction:column;overflow:hidden}
+#tabs{display:flex;flex:none;border-bottom:2px solid var(--soft);padding:0 8px}
+#tabs button{flex:1;background:none;border:0;padding:0 2px;height:48px;font-weight:500;position:relative}
+#tabs [aria-selected=true]{font-weight:700}#tabs [aria-selected=true]::after{content:"";position:absolute;left:50%;bottom:4px;width:8px;height:8px;margin-left:-4px;border-radius:8px;background:var(--hot)}
+#body{overflow-y:auto;flex:1;padding:14px 16px 20px;overscroll-behavior:contain}
+#body>section{max-width:640px;margin:auto}
+h2{font-size:17px;margin:20px 0 6px}section>h2:first-child{margin-top:0}
+.hint{font-size:14px;margin:4px 0 10px;max-width:60ch}
+#bar{grid-area:bar;background:var(--disc);color:#fff;display:flex;gap:8px;align-items:center;justify-content:center;padding:10px 12px max(10px,env(safe-area-inset-bottom))}
+#bar button{height:52px;border-radius:26px;border:2px solid #fff;background:none;color:#fff;padding:0 16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+#bar #ext{flex:none}#bar #like{gap:0}#like span+span{margin-left:.3em}#bar button{flex:none}
+#bar svg{width:20px;height:20px;fill:currentColor;flex:none}
+#play{width:60px;padding:0!important;background:#fff!important;color:var(--disc)!important;flex:none}
+#new{background:var(--hot)!important;border-color:var(--hot)!important}#bar #new{flex:0 1 220px;min-width:0}
+#rec.on{background:var(--hot)}#rec svg{fill:var(--hot)}#rec.on svg{fill:#fff}
+.go{background:var(--ink);color:var(--panel);border:0;border-radius:24px;height:48px;padding:0 20px;font-weight:700}
+.lite{background:var(--soft);border:0;border-radius:22px;min-height:44px;padding:6px 16px;font-weight:500;text-align:left}
+.icon{background:none;border:0;width:44px;height:44px;border-radius:22px;display:grid;place-items:center;flex:none}.icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.icon:disabled{opacity:.3}
+::placeholder{color:inherit;opacity:.62}
+#askf{display:flex;gap:8px}#ask{flex:1;height:48px;border:2px solid var(--line);border-radius:24px;padding:0 18px;background:var(--panel)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{background:var(--disc);color:#fff;border:0;border-radius:22px;min-height:44px;padding:4px 14px;font-weight:500}.chip span{opacity:.75;margin-left:8px}
+#ways{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}#ways button{border-radius:14px;padding:10px 14px;line-height:1.25}#ways b{display:block}#ways small{font-size:14px}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;margin-bottom:8px}.ctl label{font-weight:700}.ctl output{font-size:14px;text-align:right}.ctl input{grid-column:1/-1}
+.ctl .any{display:none;grid-area:1/3;border:0;background:var(--soft);border-radius:22px;font-size:14px;font-weight:700;padding:3px 12px;margin:-4px 0 -4px 10px;position:relative}.ctl .any::after{content:"";position:absolute;inset:-9px -4px}.ctl.pin .any{display:block}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin-bottom:6px}.top h2{margin:0;line-height:1.2}.top .lite{flex:none;white-space:nowrap}.top .lite[hidden]{display:none}
+.ctl.pin label::after{content:"";display:inline-block;width:8px;height:8px;border-radius:8px;background:var(--hot);margin-left:7px;vertical-align:middle}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:none;margin:0;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--soft)}input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--soft)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:var(--ink);border:0}input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--ink);border:0}
+select,.txt{height:44px;border:2px solid var(--soft);border-radius:12px;background:var(--panel);padding:0 8px;width:100%;font-size:16px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 12px}.pair label{font-size:14px;font-weight:700}
+/* on touch screens the slider itself ignores the finger; app.js moves it, and only for a sideways drag */
+.rng{display:block;touch-action:pan-y}.ctl .rng{grid-column:1/-1}.rng input{display:block}
+@media(hover:none) and (pointer:coarse){.rng input{pointer-events:none}}
+@media(max-width:559px),(orientation:landscape) and (max-height:520px){#t-shape{padding:0 22px}}
+.lay{display:grid;grid-template-columns:52px minmax(0,1.3fr) minmax(0,1fr);gap:4px 10px;align-items:center;padding:6px 0;border-bottom:2px solid var(--soft)}
+.lay .mute{width:48px;height:48px;border-radius:50%;border:0;background:var(--disc);color:#fff;font-size:13px;font-weight:700}.lay .mute[aria-pressed=true]{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line);text-decoration:line-through}
+.lay small{display:block;font-size:14px;font-weight:700}
+#pads{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;touch-action:none;user-select:none;-webkit-user-select:none}
+#pads button{height:clamp(54px,9vh,84px);border:0;border-radius:50px;background:var(--disc);color:#fff;font-size:13px;touch-action:none}#pads button.root{background:var(--ink);box-shadow:inset 0 0 0 5px var(--hot)}#pads button.hit{background:var(--hot)}
+.row{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:2px solid var(--soft)}.row .t{flex:1;min-height:44px;background:none;border:0;text-align:left;padding:4px 0}.row .t b,.row .t span{display:block;overflow-wrap:anywhere}.row .t span{font-size:14px}
+.row input{flex:1;height:44px;border:2px solid var(--line);border-radius:12px;padding:0 10px;background:var(--panel)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#prog{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}#prog i{display:block;height:100%;width:0;background:var(--hot)}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:500}.check input{width:24px;height:24px;accent-color:var(--hot)}
+#helpb{display:flex;align-items:center;gap:8px;font-size:15px;padding:6px 14px 6px 8px}#helpb b{width:26px;height:26px;border-radius:50%;background:var(--disc);color:#fff;display:grid;place-items:center;font-size:16px;line-height:1}
+#help{border:0;border-radius:26px;background:var(--panel);color:var(--ink);width:min(800px,100vw - 20px);max-width:none;max-height:calc(100dvh - 20px);margin:auto;padding:12px 20px 18px;font-size:15px;line-height:1.38;overflow-y:auto;overscroll-behavior:contain}
+#help::backdrop{background:rgba(20,10,15,.6)}#help .top{position:sticky;top:-12px;background:var(--panel);margin:-12px 0 4px;padding:8px 0 4px;z-index:1}#help h2{font:400 20px/1.2 "Dela Gothic One","Arial Black",sans-serif}#help p{margin:0}#tips{display:grid;gap:12px 28px;margin-top:12px}#help h3{font-size:16px;margin:0 0 2px}#help .chips{margin:6px 0;gap:6px}#help .chip{min-height:40px;padding:4px 13px}
+@media(min-width:560px){#tips{display:block;columns:2;column-gap:28px}#tips section{break-inside:avoid;padding-bottom:14px}}
+@media(min-width:720px) and (max-height:520px){#help{font-size:14px;line-height:1.32;width:min(900px,100vw - 20px);padding-bottom:6px}#tips{columns:3;column-gap:22px;margin-top:6px}#tips section{padding-bottom:9px}#help .chips{margin:4px 0;gap:5px}#help .chip{min-height:34px;padding:2px 12px}#help h3{margin:0}#help .top{min-height:40px;padding:6px 0 0;margin-bottom:0}#help .top .lite{min-height:38px}}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--disc);color:#fff;padding:12px 18px;border-radius:24px;width:max-content;max-width:min(90vw,440px);z-index:9;box-shadow:0 0 0 2px #fff}#toast button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;padding:12px 0;margin:-12px 0;white-space:nowrap}
+@media(max-width:559px){#songname{font-size:clamp(17px,5.1vw,24px);}#hb{display:contents}#hb .icon{position:absolute;top:0;height:42px}#back{left:6px}#save{right:6px}}
+@media(max-width:420px){#bar button{padding:0 13px}#bar .w{display:none}#tabs button{font-size:15px}}
+@media(max-width:559px),(max-width:799px) and (max-height:520px){#bar #like{flex-direction:column;line-height:1.12;font-size:14px;padding:0 13px}#like span+span{margin:0}}
+@media(max-width:380px){#bar{gap:6px;padding-left:10px;padding-right:10px}#bar #play{width:52px}#bar #new{padding:0 8px}#new svg{display:none}}
+/* tall and wide: a desktop window or tablet standing upright keeps the wheel on top, as big as the space allows */
+@media(min-width:560px) and (max-aspect-ratio:6/5){
+#txt{display:contents}#stage{grid-template:"disc brand" 1fr "disc head" auto "disc now" 1fr "time time" auto/min(46vw,40vh) minmax(0,1fr);padding:18px 24px 12px;gap:0 24px}
+#brand{align-self:end;text-align:left;font-size:13px;margin-bottom:4px}#songname{font-size:clamp(26px,4.6vw,54px)}#now{font-size:clamp(15px,1.9vw,19px);margin-top:10px}#timewrap{margin-top:14px}
+#body{padding:18px 24px 24px}#body>section{max-width:860px}#bar .w{display:inline}}
+/* side by side: desktops, tablets on their side, phones on their side */
+@media(min-width:560px) and (min-aspect-ratio:6/5){
+#app{grid-template:"stage panel" minmax(0,1fr) "bar bar" auto/minmax(0,1.1fr) minmax(340px,1fr)}
+#stage{position:relative}#txt{display:contents}#stage{grid-template:"brand" auto "head" auto "disc" minmax(0,1fr) "now" auto "time" auto/minmax(0,1fr);padding:20px 24px 14px;gap:6px}#brand{font-size:13px;text-align:left}
+#songname{font-size:clamp(28px,3.6vw,50px)}#disc{height:100%;width:100%;aspect-ratio:auto}
+#panel{border-radius:26px 0 0 0;margin-top:14px}#bar .w{display:inline}}
+@media(orientation:landscape) and (max-height:520px) and (min-width:560px){
+#stage{grid-template:"brand brand" 21px "disc txt" minmax(0,1fr) "time time" auto/max(30%,min(45%,100vh - 190px)) minmax(0,1fr);padding:4px 14px 6px;gap:0 12px}#txt{display:flex;--gap:5px}#head{flex:none}#brand{font-size:11px;line-height:1.2;text-align:center}#songname{font-size:clamp(16px,4.4vh,18px)}
+#hb{display:contents}#hb .icon{position:absolute;top:0;height:36px}#back{left:4px}#save{right:4px}#disc{height:calc(100% - 4px)}
+#timewrap{margin-top:4px;display:flex;align-items:center;gap:8px}#time{height:32px;flex:1}#clock{display:contents}#c1{order:-1}#c1,#c2{min-width:2.4em}#bar #ext button{height:44px;padding:0 14px;font-size:15px}
+#now{overflow-y:auto;overscroll-behavior:contain;min-height:0}
+#panel{margin-top:6px}#tabs button{height:42px}#now{min-height:0;font-size:var(--fit,clamp(15px,4.4vh,18px))}#bar{padding:6px 12px max(6px,env(safe-area-inset-bottom))}#bar button{height:44px}}
+@media(orientation:landscape) and (max-height:520px) and (min-width:560px) and (max-width:799px){#bar #rec .w{display:none}}
+@media(min-width:560px) and (min-aspect-ratio:6/5){#toast{left:auto;right:20px;transform:none;max-width:min(42vw,440px)}}
+@media(orientation:landscape) and (max-height:520px) and (min-width:560px){#toast{right:12px;bottom:66px;font-size:15px;padding:10px 16px}}
+</style></head><body>
+<div id="app">
+<div id="stage">
+  <canvas id="disc" role="img" aria-label="Rhythm wheel: one turn is one bar, each ring is a layer"></canvas>
+  <p id="brand">Uncommon song machine</p>
+  <div id="txt">
+  <div id="head"><h1 id="songname">Uncommon</h1><div id="hb"><button class="icon" id="back" aria-label="Previous song" title="Previous song"><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg></button><button class="icon" id="save" aria-label="Save song" title="Save song"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5z"/></svg></button></div></div>
+  <div id="now"><p id="l1"></p><p id="l2"></p><p id="why" aria-live="off"></p></div>
+  </div>
+  <div id="timewrap"><div id="time" role="slider" tabindex="0" aria-label="Position in song" aria-valuemin="0" aria-valuemax="100"></div><div id="clock"><span id="c1">0:00</span><div id="ext"><button id="more" title="Add about two minutes before the ending">+2 min</button><button id="going" aria-pressed="false" title="The song never reaches its ending until you turn this off">Keep going</button></div><span id="c2"></span></div></div>
+</div>
+<div id="panel">
+  <div id="tabs" role="tablist"></div>
+  <div id="body">
+  <section id="t-ask">
+    <div class="top"><h2>Ask for a song</h2><button class="lite" id="helpb" aria-haspopup="dialog"><b aria-hidden="true">?</b>How it works</button></div>
+    <form id="askf"><input id="ask" autocomplete="off" enterkeyhint="go" aria-label="Describe the song" placeholder="a carousel in 7/8"><button class="go" id="askgo">Make it</button></form>
+    <p class="hint" id="asking" role="status" hidden><b>Claude is reading your request.</b> Skip uses the built-in reader instead.</p>
+    <p class="hint" id="askhint">Describe it any way you like: a mood, a scene, a style, a musician, or exact settings. You can also change what’s playing, such as “slower, with a flute”. A song’s title or code brings that song back.</p>
+    <p class="hint" id="asknote"><span class="own">Clear requests, such as “7/8 with marimba”, are read right here. Looser ones are read by Claude, which counts toward your Claude account’s usage.</span><span class="notown">Your words are read right here on the page. It knows time signatures, tunings, sounds, styles, and moods, and tells you which words it missed.</span></p>
+    <div id="wants"></div>
+    <h2>Or start from a way of working</h2><div id="ways"></div>
+    <label class="check"><input type="checkbox" id="endless"> When a song ends, play another</label>
+  </section>
+  <section id="t-shape" hidden><div class="top"><h2>Shape of the song</h2><button class="lite" id="vary" hidden>Let everything vary</button></div><div id="shape"></div><h2>How unusual</h2><p class="hint">Left is familiar, right is rare. A red dot marks what you have set. New songs keep it until you tap Any.</p><div id="odds"></div></section>
+  <section id="t-layers" hidden><h2>Layers</h2><p class="hint">Mute, balance, or swap any layer while it plays.</p><div id="layers"></div></section>
+  <section id="t-play" hidden><h2>Play along</h2><p class="hint">These are the notes of the song’s own tuning right now, so nothing clashes much. Red rings are the home note. On a keyboard, use A to ; and then Q to T.</p><div class="pair" style="margin-bottom:12px"><div><label for="padinst">Sound</label><select id="padinst"></select></div></div><div id="pads"></div></section>
+  <section id="t-saved" hidden><h2>Save this song</h2><div class="btns" id="files"><button class="go" id="save2">Save to my songs</button><button class="lite" id="mp3">Export MP3</button><button class="lite" id="wav">Export WAV</button><button class="lite" id="mid">Export MIDI</button><button class="lite" id="mpe">Export MPE</button><button class="lite" id="code">Copy song code</button></div>
+    <p class="hint" id="midhint"></p>
+    <p class="hint" id="codehint"></p>
+    <p class="hint guest">Visitors can’t export files from Claude. <a id="toweb" href="https://sfrey.github.io/uncommon-song-machine/">Open this song in the GitHub version</a> to export it as MP3, WAV, or MIDI.</p>
+    <div id="job" hidden><p class="hint" id="jobt"></p><div id="prog"><i></i></div><div class="btns"><button class="lite" id="jobx">Cancel</button></div></div>
+    <h2>Recent songs</h2><div id="recent"></div>
+    <h2>My songs</h2><p class="hint notown">Saved songs stay in this browser. Clearing its data removes them, so keep the code of any song you’d miss.</p><p class="hint own">Saved songs follow you to any device where you’re signed in to Claude.</p><div id="list"></div></section>
+  </div>
+</div>
+<div id="bar"><button id="rec" aria-pressed="false" aria-label="Record"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/></svg><span class="w" id="rect">Record</span></button><button id="play" aria-label="Play"><svg viewBox="0 0 20 20"><path d="M5 2l13 8-13 8z"/></svg></button><button id="new"><svg viewBox="0 0 20 20"><circle cx="5" cy="5" r="3"/><circle cx="15" cy="5" r="3"/><circle cx="10" cy="10" r="3"/><circle cx="5" cy="15" r="3"/><circle cx="15" cy="15" r="3"/></svg>New song</button><button id="like" aria-label="More like this"><span>More</span> <span>like this</span></button></div>
+</div>
+<button id="tap" hidden>Tap anywhere to start</button>
+<div id="toast" role="status" hidden></div>
+<dialog id="help" aria-labelledby="helph"><div class="top"><h2 id="helph">How it works</h2><button class="lite" id="helpx">Close</button></div>
+<p>This page makes up a new song each time, with unusual time signatures, tunings, and sounds. Tap <b>New song</b> whenever you want another.</p>
+<div id="tips">
+<section><h3>Ask for a song</h3><p>Describe one in your own words under <b>Ask</b>, or tap an example:</p><div class="chips" id="try"><button class="chip">17/9 with a fiddle</button><button class="chip">calm bells in 5/4</button><button class="chip">slower, with a flute</button></div><p>The last one changes the song that’s playing.</p></section>
+<section><h3>Get a song back</h3><p>Tap the bookmark to save it. Or copy its code in <b>Songs</b> and enter it under <b>Ask</b>, on any device. Often the code is just the title. Any letters after the title hold the song’s settings, so include them.</p></section>
+<section><h3>Settings stay on</h3><p>What you ask for or set in <b>Shape</b> also applies to new songs. To let go, tap <b>Any</b> beside a setting, or <b>Let everything vary</b>.</p></section>
+<section><h3>Read the wheel</h3><p>One turn is one bar, a single round of the beat. Its time signature is in the middle. Each ring is a layer, from held notes inside to drums outside. Dots are notes, and turn red as they play. Shaded slices are groups of beats.</p></section>
+<section><h3>Longer, or related</h3><p><b>+2 min</b> adds two minutes. <b>Keep going</b> plays on without ending. <b>More like this</b> makes a new song that keeps some of this one’s character.</p></section>
+<section class="files"><h3>Use it in music software</h3><p><b>Export MIDI</b> gives notes on ordinary piano keys. <b>Export MPE</b>, offered when a song’s tuning differs, keeps the exact pitches. If an MPE file sounds out of tune, turn on MPE in your software and set the pitch bend range to 48.</p></section>
+<section><h3>Two versions</h3>
+<p class="web">This is the GitHub version. It needs no account and exports files. In <a href="https://github.com/sfrey/uncommon-song-machine#make-your-own-copy-in-claude">a copy of your own on Claude</a>, Claude also reads looser requests, and your songs follow you between devices. You can look at <a href="https://claude.ai/artifact/YLuA5Pwk6LFgoXeGLAuDiR">the Claude version</a> first. A song’s code works in both.</p>
+<p class="own">This is the Claude version. Claude reads looser requests here, and your songs follow you between devices. <a href="https://sfrey.github.io/uncommon-song-machine/">The GitHub version</a> needs no account, so it’s the easier one to share. A song’s code works in both.</p>
+<p class="guest">You’re visiting the Claude version, where songs stay in this browser and files can’t be exported. <a href="https://sfrey.github.io/uncommon-song-machine/">The GitHub version</a> exports files. In <a href="https://github.com/sfrey/uncommon-song-machine#make-your-own-copy-in-claude">a copy of your own on Claude</a>, everything works, and Claude reads looser requests. A song’s code works in all of them.</p></section>
+<section><h3>Credits</h3><p>The clarinet is recorded, from the <a href="https://github.com/sgossner/VSCO-2-CE">VSCO 2 Community Edition</a>. MP3s are made with <a href="https://lame.sourceforge.net">LAME</a>, through <a href="https://github.com/zhuker/lamejs">lamejs</a> (LGPL). Every other sound is computed as it plays. Built with Claude. This page is free software under the <a href="https://github.com/sfrey/uncommon-song-machine/blob/main/LICENSE">GPL 3.0</a>, with no warranty. See <a href="https://github.com/sfrey/uncommon-song-machine">the code and full credits</a>.</p></section>
+</div></dialog>
+<script src="lore.js"></script><script src="titles.js"></script><script src="compose.js"></script><script src="code.js"></script><script src="synth.js"></script><script src="midi.js"></script><script src="ask.js"></script><script src="app.js"></script>
+</body></html>
